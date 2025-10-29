@@ -1,0 +1,32 @@
+---
+- name: Deploy Docker App on remote server
+  hosts: demo
+  become: yes
+  tasks:
+
+    - name: Ensure Docker is installed
+      apt:
+        name: docker.io
+        state: present
+        update_cache: yes
+
+    - name: Start and enable Docker service
+      service:
+        name: docker
+        state: started
+        enabled: yes
+
+    - name: Pull the latest Docker image from Docker Hub
+      command: docker pull kanikasaini/mydockerapp:latest
+
+    - name: Stop existing container (if running)
+      shell: |
+        docker ps -q --filter "name=mydockerapp_container" | grep -q . && docker stop mydockerapp_container || true
+
+    - name: Remove existing container (if exists)
+      shell: |
+        docker ps -aq --filter "name=mydockerapp_container" | grep -q . && docker rm mydockerapp_container || true
+
+    - name: Run new container from pulled image
+      command: docker run -d -p 80:80 --name mydockerapp_container kanikasaini/mydockerapp:latest
+
